@@ -72,6 +72,11 @@ func _place(kind: String, s: float, x: float, size: float, yaw: float):
 	t.basis = t.basis.scaled_local(Vector3(size, size * stretch, size))
 	if !_instances.has(kind):
 		_instances[kind] = []
+	# The sloping inland terrain levels out at each town. Skip plants on
+	# this transition, reserving their draws for patch variants and tints.
+	if x > 14.0 and (s < 476.0 or (s > 1536.0 and s < 2056.0) or s > 2524.0):
+		_instances[kind].append(null)
+		return
 	_instances[kind].append(t)
 
 
@@ -118,19 +123,24 @@ func _populate(start: int, end: int):
 
 func _emit_patch():
 	for kind in _instances:
-		var transforms = _instances[kind]
+		var transforms = []
 		var variants = _branches[kind]
 		var forms = variants[_placement.randi_range(0, variants.size() - 1)]
 		var ground = kind in ["grass", "maquis", "oleander"]
 		var levels = []
 		var bounds = AABB()
 		var tints = []
-		for i in transforms.size():
+		for placement in _instances[kind]:
 			var autumn = _dye.randf()
+			if placement == null:
+				continue
+			transforms.append(placement)
 			var hue = Color(.74, .88, .95).lerp(Color(1., .96, .64), autumn)
 			if kind == "oleander":
 				hue = Color(.96, .88, .52).lerp(Color(.66, .97, 1.), autumn)
 			tints.append(hue)
+		if transforms.is_empty():
+			continue
 		for lod in 3:
 			var batch = MultiMesh.new()
 			batch.transform_format = MultiMesh.TRANSFORM_3D
