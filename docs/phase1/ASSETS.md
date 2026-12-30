@@ -67,4 +67,6 @@ The production tools for these assets were Blender 4.3.2 with its bundled glTF e
 
 3. **Check model imports.** Use `godot --headless --import` and inspect the two GLBs as imported scenes. The headland kit has nine meshes named `Slab{variant}_{lod}`. The town kit has fourteen meshes named `Casa{style}_{lod}`. Preserve the mesh names, local pivots, normals, tangents and UV sets. Town meshes also require the `Pigment` color attribute. The object layout in the Blender files is for inspection. Runtime transforms come from Godot.
 
-4. **Rebuild the static game** with `python3 art/export.py` and the matching Godot web templates. This refreshes `web/` and its license notices. The editable art and documentation directories contain `.gdignore` files to keep source material and review images out of the game pack. Regeneration is optional for playing the checked-in export.
+4. **Bake the inland terrain continuation** with `godot --headless --script art/bake_hills.gd`. This triangulates the hinterland, validates its 684 shared boundary edges against the track-following slopes, and writes `coast/foothills.res`. The high detail shader blends the baked terrain into the cliff loft.
+
+5. **Rebuild the static game** with `python3 art/export.py` and the matching Godot web templates. This refreshes `web/` and its license notices. The editable art and documentation directories contain `.gdignore` files to keep source material and review images out of the game pack. Regeneration is optional for playing the checked-in export.

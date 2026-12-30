@@ -27,7 +27,6 @@ void fragment(){
 	vec2 warp=(cloud.xy-.5)*.13;
 	vec3 diffuse;
 	vec3 packed;
-	vec3 axis=normalize(vec3(abs(n.z)+.01,0.,abs(n.x)));
 	if (!is_crag && COLOR.r>.9) {
 		// Use distance along the terrace and course height for coursed stone.
 		vec2 uv=UV*vec2(.36,-.36);

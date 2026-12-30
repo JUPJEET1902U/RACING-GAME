@@ -72,7 +72,7 @@ func horizon():
 	ridge_material=weather_material(preload("res://alps.gdshader"))
 	var geology=FastNoiseLite.new()
 	geology.seed=763
-	geology.frequency=.0043
+	geology.frequency=.00245
 	geology.fractal_octaves=6
 	var ridge=Batch.new()
 	for layer in 2:
@@ -81,25 +81,25 @@ func horizon():
 			for step in 25:
 				var angle=TAU*(sector*24+step)/384.
 				var direction=Vector3(sin(angle),0,cos(angle))
-				var r=756.+layer*259.+geology.get_noise_2d(direction.x*526.,direction.z*526.)*162.
+				var r=810.+layer*213.+geology.get_noise_2d(direction.x*526.,direction.z*526.)*96.
 				var base=Vector3(350,0,-115)+direction*r
-				var elevation=geology.get_noise_2d(base.x,base.z)
-				var height=clampf(180.+elevation*239.+layer*92.,18.,466.)
+				var elevation=geology.get_noise_2d(base.x,base.z)+.22*sin(angle*5.+layer*3.)
+				var height=clampf(133.+elevation*147.+layer*121.,18.,379.)
 				height*=smoothstep(-.18,.38,-direction.z+.28*sin(angle*3.)+.11)+.14
 				height-=30.
 				var row=[]
 				for j in 6:
 					var f=j*.2
-					var p=base+direction*f*210.
+					var p=base+direction*f*185.
 					var fold=geology.get_noise_2d(p.x*2.,p.z*2.)
-					p.y=-14.+f*(height+14.)+sin(PI*f)*height*(fold*.45+.13)
-					p+=direction*fold*32.
+					p.y=-14.+f*(height+14.)+sin(PI*f)*height*(fold*.27+.097)
+					p+=direction*fold*17.
 					row.append(p)
 				if step>0:
 					for j in range(1,6):
 						ridge.quad(last[j-1],row[j-1],row[j],last[j],Color(.2+layer*.5,0,0))
 				last=row
-			ridge.flush(self,ridge_material,0.)
+			if sector%4==3: ridge.flush(self,ridge_material,0.)
 
 func harbour():
 	paint.vertex_color_use_as_albedo=true

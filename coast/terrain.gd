@@ -10,18 +10,20 @@ var batches=[]
 var modules=[]
 var rock_meshes={}
 var noise=FastNoiseLite.new()
-var sea=Batch.new()
 var slopes=Batch.new()
 var material=ShaderMaterial.new()
 var fast_material=ShaderMaterial.new()
 var crag
 var fast_crag
 
-func build(track):
+func sample_course(track):
 	road=track
 	noise.seed=928
 	noise.noise_type=FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	noise.frequency=.037
+
+func build(track):
+	sample_course(track)
 	material.shader=preload("res://coast/terrain.gdshader")
 	fast_material.shader=preload("res://coast/terrain_fast.gdshader")
 	for key in TEXTURES:
@@ -39,6 +41,12 @@ func build(track):
 	for part in library.get_children(): rock_meshes[part.name]=part.mesh
 	library.free()
 	land()
+	var hills=MeshInstance3D.new()
+	hills.mesh=load("res://coast/foothills.res")
+	hills.material_override=material
+	hills.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(hills)
+	batches.append(hills)
 	outcrops()
 	set_detail(false)
 
@@ -60,16 +68,18 @@ func profile(s:int):
 	cliffs.append(foreshore+Vector3.DOWN*2.7)
 	var land=[t*Vector3(9.74,-.02,0),t*Vector3(10.68,0,0),t*Vector3(14.,0,0)]
 	if town:
-		land.append_array([t*Vector3(29.8,0,0),t*Vector3(30,7,0),t*Vector3(52,7,0)])
+		land.append_array([t*Vector3(29.8,0,0),t*Vector3(30,7,0),t*Vector3(46,7,0)])
+	elif s>1280 and s<1448:
+		# A tidal inlet beneath the span. Only meet the deck at the abutments.
+		var shore=smoothstep(0.,43.,minf(s-1280,1448-s))
+		for i in 3: land[i].y=-4.
+		for x in [21.,32.,46.]:
+			var v=t*Vector3(x,.42*(x-14.),0)
+			var waterline=lerpf(-5.,12.,smoothstep(22.+d*9.,52.,x))
+			v.y=lerpf(v.y,waterline+d*12.,shore)
+			land.append(v)
 	else:
-		land.append_array([t*Vector3(21,3.15,0),t*Vector3(32,8.1,0),t*Vector3(52,13.+d*9.,0)])
-	# Fold the hinterland into a shared spine, keeping all edge coordinates continuous.
-	var hub=Vector3(340,0,-106)
-	for k in [.09,.22,.43,.71,1.]:
-		var v=land[5].lerp(hub,k)
-		var height=noise.get_noise_2d(v.x*.43,v.z*.43)
-		v.y=lerpf(land[5].y,138.,smoothstep(.0,.65,k))+height*minf(80.,k*240.)
-		land.append(v)
+		land.append_array([t*Vector3(21,3.15,0),t*Vector3(32,8.1,0),t*Vector3(39,12.+d*9.,0)])
 	return [cliffs,land]
 
 func land():
@@ -78,15 +88,16 @@ func land():
 		var end=mini(s+4,road.length_m)
 		var next=profile(end)
 		if s==1280 or s==1448:
-			# Abutments close both cut banks facing the inlet.
-			for points in last:
-				for i in range(1,points.size()):
-					var a=points[i-1]
-					var b=points[i]
-					slopes.quad(a,b,Vector3(b.x,-3,b.z),Vector3(a.x,-3,a.z),CLIFF)
-					slopes.coords.append_array([Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN])
-		if s<1280 or s>=1448:
-			for side in 2:
+			# The coastal cut ends just under the deck, short of the tidal bank.
+			var points=last[0].duplicate()
+			points.push_front(last[1][0])
+			for i in range(1,points.size()):
+				var a=points[i-1]
+				var b=points[i]
+				slopes.quad(a,b,Vector3(b.x,-4,b.z),Vector3(a.x,-4,a.z),CLIFF)
+				slopes.coords.append_array([Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN])
+		for side in 2:
+			if side or s<1280 or s>=1448:
 				var a=last[side]
 				var b=next[side]
 				for j in range(1,a.size()):
@@ -140,7 +151,7 @@ func make_group(transforms,variant,lod):
 
 func set_detail(low):
 	for node in batches:
-		node.material_override=fast_material if low else null
+		node.material_override=fast_material if low else material
 		node.visibility_range_end=535 if low else 950
 	for group in modules:
 		var level=group.get_meta("lod")
